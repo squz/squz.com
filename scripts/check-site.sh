@@ -62,6 +62,23 @@ if [[ -z "$mx" ]]; then
   fi
 fi
 
+# --- 3. URLs promised to App Store Connect must be servable -----------------
+#
+# docs/app-store-urls.md records the privacy-policy and developer-website URLs
+# each app's Connect entry must point at. Connect itself is outside git, so the
+# most this can check is that our half of the contract still exists.
+
+APP_STORE_URLS_DOC="docs/app-store-urls.md"
+if [[ -f "$APP_STORE_URLS_DOC" ]]; then
+  while IFS= read -r url; do
+    path=".${url#https://squz.com}"
+    [[ "$path" == */ ]] && path="${path}index.html"
+    if [[ ! -f "$path" ]]; then
+      fail "$APP_STORE_URLS_DOC promises App Store Connect '$url', which is not in the repo"
+    fi
+  done < <(grep -o -E 'https://squz\.com[^`| ]*' "$APP_STORE_URLS_DOC" | sort -u)
+fi
+
 if [[ $status -eq 0 ]]; then
   echo "✓ site check: all local links resolve; no unreachable contact addresses"
 fi
